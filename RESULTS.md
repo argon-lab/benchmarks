@@ -2,7 +2,7 @@
 
 Every number below is scoped to its recorded engine, suite and environment. Historical measurements are retained as history; current hardening measurements are separately labelled. A dirty source snapshot is not a released engine version. See [README.md](README.md) for methodology and reproducible commands.
 
-## Argon 2.13.2: undoing one merge after other writes (2026-12-02)
+## 2026-12-02 · published v2.13.2: walkthrough undoing one merge after other writes
 
 Not a benchmark: a transcript of the published 2.13.2 CLI on a MongoDB 7.0.48 replica set. A sandbox's merge of seven changes is applied to a checked-out `main`; an application and a second merge then write to `main`. An undo by LSN range would revert 14 documents. `argon undo --merge <plan-id>` reverts six of the first merge's seven, reports the one the application changed afterwards as a conflict, and leaves the later writes alone. [Report and transcript](reports/2026-12-02-v2.13.2-merge-undo-walkthrough/README.md).
 
