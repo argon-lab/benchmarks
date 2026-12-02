@@ -126,6 +126,8 @@ so read the logical bytes and treat allocated bytes as a lower bound.
 
 `scripts/atlas_source_walkthrough_docker.sh <version> <output directory> <file holding the Atlas URI> [orders]` runs the same path with a MongoDB Atlas cluster as the source. The connection string is read from a file and never printed; the transcript masks the cluster's host and replica-set name, and the script fails if the password or the host appears in any output.
 
+`scripts/merge_undo_walkthrough_docker.sh <version> <output directory>` applies a sandbox's merge to a checked-out `main`, lets an application and a second merge write afterwards, and reverts the first merge with `argon undo --merge <plan-id>`. The transcript shows what an undo by LSN range would have taken with it, the document skipped as a conflict, and that repeating the undo changes nothing.
+
 `scripts/gc_case_docker.sh <version> <sizes> <output file>` times `argon diff` before and after `argon gc` has deleted the parent's entries, the case in which 2.5.0 and later read the parent's snapshot.
 
 This script and the Go matrix above measure different boundaries and must not

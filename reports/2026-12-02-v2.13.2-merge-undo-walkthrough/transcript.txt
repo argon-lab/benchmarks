@@ -1,0 +1,228 @@
+# Undo one merge after other writes have landed
+argonctl@2.13.2 from npm: argon version 2.13.2
+argon-bin sha256: a6aecfb59dce2e462a01870d89d12697065651a6bb4c9b1e341ce537a8f25876
+MongoDB 7.0.48 (mongo:7.0.48@sha256:41e8195b2791692695e1dc9bd21cd51d0a3af05fff8ace9304a5c1acf94f1ae1), one-member replica set, no access control
+Prices are in cents. shop.products has 200 documents, p-000 to p-199; every fourth one is in category audio.
+Started 2026-12-02T07:32:16Z
+
+## Import the database and check out main, with capture running
+
+$ argon import database --uri "$ENGINE" --database shop --project shop --source-quiesced --yes
+🚀 Starting import of database 'shop'...
+✅ Import Complete
+
+📊 Import Results:
+   Project ID: 6b0fc983340d08ded8d01123
+   Branch ID: 6b0fc983340d08ded8d01125
+   Documents Imported: 200
+   WAL Entries Created: 200
+   Collections: 1
+   Duration: 968.921501ms
+   LSN Range: 2 - 202
+
+📁 Imported Collections:
+   • products
+
+Import complete. Next:
+   Create branches: argon branches create <name> -p 6b0fc983340d08ded8d01123
+   Time travel: argon time-travel info -p 6b0fc983340d08ded8d01123 -b main
+
+$ argon checkout -p shop -b main
+
+$ argon watch -p shop -b main &   # capture what the application writes to main
+($MAIN below is main's connection string, mongodb://…/argon_br_6b0fc983340d08ded8d01125?replicaSet=rs0.)
+
+## The pricing agent's sandbox
+
+$ argon sandbox create -p shop --name pricing-agent --ttl 2h --watch --actor pricing-agent &
+($PRICING below is the sandbox's connection string.)
+The task was: take 5.00 off the audio products below p-020, add the promo product, retire p-199.
+The agent set the price to 500 instead of subtracting 500.
+
+$ mongosh "$PRICING" --eval 'db.products.updateMany({category: "audio", _id: {$lt: "p-020"}}, {$set: {price: 500}}).modifiedCount'
+5
+
+$ mongosh "$PRICING" --eval 'db.products.insertOne({_id: "p-900", category: "audio", price: 0, stock: 0}); db.products.deleteOne({_id: "p-199"}).deletedCount'
+1
+
+## The merge that should not have been approved
+
+$ argon merge preview -p shop -b pricing-agent
+Merging pricing-agent → main
+  put    products/p-000
+  put    products/p-004
+  put    products/p-008
+  put    products/p-012
+  put    products/p-016
+  delete products/p-199
+  put    products/p-900
+7 change(s), 0 conflict(s)
+
+Plan 6b0fc9a62f1a0a4be34bf3f4 saved (pending).
+Apply with: argon merge apply 6b0fc9a62f1a0a4be34bf3f4
+
+$ argon merge apply 6b0fc9a62f1a0a4be34bf3f4
+Merged: 7 change(s) applied.
+
+$ mongosh "$MAIN" --eval 'db.products.find({_id: {$in: ["p-000", "p-004", "p-199", "p-900"]}}).sort({_id: 1}).toArray().map(d => d._id + "  price " + d.price + "  stock " + d.stock)'
+[
+  'p-000  price 500  stock 50',
+  'p-004  price 500  stock 50',
+  'p-900  price 0  stock 0'
+]
+
+## main keeps moving: an order, then another agent's merge
+
+$ mongosh "$MAIN" --eval 'db.products.updateOne({_id: "p-004"}, {$inc: {stock: -1}}); db.products.updateOne({_id: "p-150"}, {$inc: {stock: -2}}); db.orders.insertOne({_id: "o-1001", items: ["p-004", "p-150", "p-150"]}).insertedId'
+o-1001
+
+$ argon sandbox create -p shop --name inventory-agent --ttl 2h --watch --actor inventory-agent &
+
+$ mongosh "$INVENTORY" --eval 'db.products.updateMany({_id: {$gte: "p-100", $lt: "p-105"}}, {$inc: {stock: 100}}).modifiedCount'
+5
+
+$ argon merge preview -p shop -b inventory-agent
+Merging inventory-agent → main
+  put    products/p-100
+  put    products/p-101
+  put    products/p-102
+  put    products/p-103
+  put    products/p-104
+5 change(s), 0 conflict(s)
+
+Plan 6b0fc9d32c9658c30dc459fe saved (pending).
+Apply with: argon merge apply 6b0fc9d32c9658c30dc459fe
+
+$ argon merge apply 6b0fc9d32c9658c30dc459fe
+Merged: 5 change(s) applied.
+
+$ argon merge list -p shop
+PLAN                       STATUS     SOURCE→TARGET     CHANGES  CONFLICTS CREATED
+6b0fc9d32c9658c30dc459fe   applied    inventory-agent→main        5          0 2026-12-02 07:33:39
+6b0fc9a62f1a0a4be34bf3f4   applied    pricing-agent→main        7          0 2026-12-02 07:32:54
+
+$ argon merge list -p shop -o json | jq '.plans[] | {id, source_branch, status, merge_from_lsn, merge_lsn, merge_changes}'
+{
+  "id": "6b0fc9d32c9658c30dc459fe",
+  "source_branch": "inventory-agent",
+  "status": "applied",
+  "merge_from_lsn": 248,
+  "merge_lsn": 248,
+  "merge_changes": 5
+}
+{
+  "id": "6b0fc9a62f1a0a4be34bf3f4",
+  "source_branch": "pricing-agent",
+  "status": "applied",
+  "merge_from_lsn": 211,
+  "merge_lsn": 211,
+  "merge_changes": 7
+}
+
+## Undo by LSN range would take the later writes with it
+
+$ argon undo -p shop -b main --from-lsn 211 --dry-run
+Undo [211, 253]: 14 document(s) to revert
+  delete  orders/o-1001
+  restore products/p-000
+  restore products/p-004
+  restore products/p-008
+  restore products/p-012
+  restore products/p-016
+  restore products/p-100
+  restore products/p-101
+  restore products/p-102
+  restore products/p-103
+  restore products/p-104
+  restore products/p-150
+  restore products/p-199
+  delete  products/p-900
+Dry run: nothing applied.
+
+## Undo the one merge
+
+$ argon undo --merge 6b0fc9a62f1a0a4be34bf3f4 --dry-run
+Undo [211, 253] for actor "merge plan 6b0fc9a62f1a0a4be34bf3f4": 6 document(s) to revert
+  restore products/p-000
+  restore products/p-008
+  restore products/p-012
+  restore products/p-016
+  restore products/p-199
+  delete  products/p-900
+  CONFLICT products/p-004: modified by "ingest" at LSN 233 — skipped
+Dry run: nothing applied.
+
+$ argon undo --merge 6b0fc9a62f1a0a4be34bf3f4
+Undo [211, 253] for actor "merge plan 6b0fc9a62f1a0a4be34bf3f4": 6 document(s) to revert
+  restore products/p-000
+  restore products/p-008
+  restore products/p-012
+  restore products/p-016
+  restore products/p-199
+  delete  products/p-900
+  CONFLICT products/p-004: modified by "ingest" at LSN 233 — skipped
+Done: 5 restored, 1 deleted.
+
+$ mongosh "$MAIN" --eval 'db.products.find({_id: {$in: ["p-000", "p-004", "p-016", "p-100", "p-150", "p-199", "p-900"]}}).sort({_id: 1}).toArray().map(d => d._id + "  price " + d.price + "  stock " + d.stock)'
+[
+  'p-000  price 2000  stock 50',
+  'p-004  price 500  stock 49',
+  'p-016  price 3600  stock 50',
+  'p-100  price 12000  stock 150',
+  'p-150  price 17000  stock 48',
+  'p-199  price 21900  stock 50'
+]
+
+$ mongosh "$MAIN" --eval 'db.orders.countDocuments()'
+1
+
+## The skipped document is fixed by hand
+
+$ mongosh "$MAIN" --eval 'db.products.updateOne({_id: "p-004"}, {$set: {price: 2400}}).modifiedCount'
+1
+
+$ mongosh "$MAIN" --eval 'db.products.find({_id: {$in: ["p-004"]}}).sort({_id: 1}).toArray().map(d => d._id + "  price " + d.price + "  stock " + d.stock)'
+[ 'p-004  price 2400  stock 49' ]
+
+## Running the same undo again changes nothing
+
+$ argon undo --merge 6b0fc9a62f1a0a4be34bf3f4
+Undo [211, 304] for actor "merge plan 6b0fc9a62f1a0a4be34bf3f4": 0 document(s) to revert
+  CONFLICT products/p-004: modified by "ingest" at LSN 233 — skipped
+  CONFLICT products/p-000: modified by "ingest" at LSN 280 — skipped
+  CONFLICT products/p-008: modified by "ingest" at LSN 281 — skipped
+  CONFLICT products/p-012: modified by "ingest" at LSN 282 — skipped
+  CONFLICT products/p-016: modified by "ingest" at LSN 283 — skipped
+  CONFLICT products/p-199: modified by "ingest" at LSN 284 — skipped
+  CONFLICT products/p-900: modified by "ingest" at LSN 285 — skipped
+Done: 0 restored, 0 deleted.
+
+## What a new sandbox reads, and what the first sandbox would merge now
+
+$ argon sandbox create -p shop --name next-run --ttl 2h --output json | jq -r .connection_string
+($NEXT below is that connection string.)
+
+$ mongosh "$NEXT" --eval 'db.products.find({_id: {$in: ["p-000", "p-004", "p-100", "p-199", "p-900"]}}).sort({_id: 1}).toArray().map(d => d._id + "  price " + d.price + "  stock " + d.stock)'
+[
+  'p-000  price 2000  stock 50',
+  'p-004  price 2400  stock 49',
+  'p-100  price 12000  stock 150',
+  'p-199  price 21900  stock 50'
+]
+
+$ argon merge preview -p shop -b pricing-agent
+Merging pricing-agent → main
+  put    products/p-000
+  put    products/p-008
+  put    products/p-012
+  put    products/p-016
+  delete products/p-199
+  put    products/p-900
+  CONFLICT products/p-004 (both sides changed since the fork)
+6 change(s), 1 conflict(s)
+
+Plan 6b0fca095243782205a0f9eb saved (pending).
+Apply with: argon merge apply 6b0fca095243782205a0f9eb --strategy theirs
+To keep the target's conflicted documents: argon merge apply 6b0fca095243782205a0f9eb --strategy ours
+
+Finished 2026-12-02T07:34:33Z

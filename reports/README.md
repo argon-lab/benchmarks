@@ -4,6 +4,7 @@ Each folder is one recorded run: a README that says what ran, on which release a
 
 | Date | Release | Kind | Report |
 | --- | --- | --- | --- |
+| 2026-12-02 | 2.13.2 (npm) | transcript | [Undo one merge after an application and another merge wrote to the same branch](2026-12-02-v2.13.2-merge-undo-walkthrough/README.md) |
 | 2026-11-21 | 2.12.0 (npm) | transcript | [MongoDB Atlas M0 as the source: online import, following, a sandbox, review and write-back](2026-11-21-v2.12.0-atlas-source-walkthrough/README.md) |
 | 2026-11-21 | 2.11.1 (npm) | transcript | [What a sandbox enforces: indexes, a scoped credential, revocation](2026-11-21-v2.11.1-sandbox-safety/README.md) |
 | 2026-11-21 | 2.10.0 vs 2.11.1 (npm) | benchmark | [What building indexes adds to a sandbox](2026-11-21-v2.10.0-v2.11.1-index-cost/README.md) |
