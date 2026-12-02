@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run live_source_walkthrough.py against the npm release of Argon. Two MongoDB 7.0.45 one-member replica sets
+# Run live_source_walkthrough.py against the npm release of Argon. Two MongoDB 7.0.48 one-member replica sets
 # (the source and Argon's own) and a runner, on a private Docker network with no published
 # ports. Everything is removed at the end.
 #
@@ -13,7 +13,7 @@ cleanup() { docker rm -f argon-wbpost-runner argon-wbpost-source argon-wbpost-me
 trap cleanup EXIT
 cleanup
 docker network create "$NET" >/dev/null
-IMAGE='mongo:7.0.45@sha256:c53852c00c23ca9f23fc39690350ffa9a80e3642fe8f96879726d8da0abe80a7'
+IMAGE='mongo:7.0.48@sha256:41e8195b2791692695e1dc9bd21cd51d0a3af05fff8ace9304a5c1acf94f1ae1'
 docker run -d --name argon-wbpost-source --network "$NET" "$IMAGE" mongod --replSet src0 --bind_ip_all >/dev/null
 docker run -d --name argon-wbpost-meta --network "$NET" "$IMAGE" mongod --replSet rs0 --bind_ip_all >/dev/null
 for pair in argon-wbpost-source:src0 argon-wbpost-meta:rs0; do

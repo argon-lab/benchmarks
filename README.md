@@ -6,7 +6,7 @@ The current runner targets Argon **v2.1.2+** and its `/v2` Go module. `scripts/r
 
 ## Run locally
 
-Requires Go 1.26.11 or Go 1.27.4+, Python 3.12+, Git and MongoDB 7+ configured as a replica set. The examples and CI use Argon v2.13.2, Go 1.26.11 and MongoDB 7.0.45. Earlier Go 1.27 releases also need the `crypto/x509` security update. Use an isolated database deployment. The suite creates unique `argonbench_meta_*` and `argonbench_src_*` databases plus physical sandbox databases, and removes its databases after each scenario. It never uses the normal `argon_wal` metadata database. Abrupt process termination can leave these fixture databases behind.
+Requires Go 1.26.11 or Go 1.27.4+, Python 3.12+, Git and MongoDB 7+ configured as a replica set. The examples and CI use Argon v2.13.2, Go 1.26.11 and MongoDB 7.0.48. Earlier Go 1.27 releases also need the `crypto/x509` security update. Use an isolated database deployment. The suite creates unique `argonbench_meta_*` and `argonbench_src_*` databases plus physical sandbox databases, and removes its databases after each scenario. It never uses the normal `argon_wal` metadata database. Abrupt process termination can leave these fixture databases behind.
 
 ```sh
 export MONGODB_URI='mongodb://localhost:27017/?replicaSet=rs0'
@@ -29,7 +29,7 @@ docker compose up --build --abort-on-container-exit --exit-code-from bench
 docker compose down
 ```
 
-The Compose configuration pins MongoDB 7.0.45 by image digest and configures replica set `rs0`. Host-local and container measurements are separate environments and must not be compared as equivalent runs. CI exercises the container recipe; recorded local reports state their own MongoDB version and environment. Fixture writes finish before import and the runner explicitly acknowledges the engine's quiesced-source requirement.
+The Compose configuration and the `scripts/*_docker.sh` recipes pin MongoDB 7.0.48 by image digest and configure replica set `rs0`. Reports recorded before 2026-12-02 ran MongoDB 7.0.45, as each states; rerunning their script now starts 7.0.48, so a rerun is a new measurement, not a repeat of the recorded one. Host-local and container measurements are separate environments and must not be compared as equivalent runs. CI exercises the container recipe; recorded local reports state their own MongoDB version and environment. Fixture writes finish before import and the runner explicitly acknowledges the engine's quiesced-source requirement.
 
 ## Measurements and definitions
 
