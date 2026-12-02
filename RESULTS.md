@@ -2,6 +2,10 @@
 
 Every number below is scoped to its recorded engine, suite and environment. Historical measurements are retained as history; current hardening measurements are separately labelled. A dirty source snapshot is not a released engine version. See [README.md](README.md) for methodology and reproducible commands.
 
+## Argon 2.13.2: undoing one merge after other writes (2026-12-02)
+
+Not a benchmark: a transcript of the published 2.13.2 CLI on a MongoDB 7.0.48 replica set. A sandbox's merge of seven changes is applied to a checked-out `main`; an application and a second merge then write to `main`. An undo by LSN range would revert 14 documents. `argon undo --merge <plan-id>` reverts six of the first merge's seven, reports the one the application changed afterwards as a conflict, and leaves the later writes alone. [Report and transcript](reports/2026-12-02-v2.13.2-merge-undo-walkthrough/README.md).
+
 ## 2026-11-21 · published v2.12.0: walkthrough with MongoDB Atlas as the source
 
 Not a benchmark: a transcript of the published 2.12.0 CLI with a free MongoDB Atlas M0 (MongoDB 8.0.39) as the source and the engine on a local 7.0.45 replica set. An application thread writes to Atlas throughout. It shows the online import, following with the cluster identified by its TLS-verified Atlas hosts, a sandbox byte-identical to Atlas, four refused write-backs, a write-back in one transaction, and a write-back aborted because Atlas changed after review. [Report and transcript](reports/2026-11-21-v2.12.0-atlas-source-walkthrough/README.md).
