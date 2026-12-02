@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Alternate two npm releases of Argon on one project (interleaved.py), so both see the
-# same background load. MongoDB 7.0.45, one-node replica set, 2 GiB cache; a runner
+# same background load. MongoDB 7.0.48, one-node replica set, 2 GiB cache; a runner
 # container sharing its network namespace; no published ports; both removed at the end.
 #
 #   interleaved_release_docker.sh <version A> <version B> <output file> <documents> <rounds> [changed] ...
@@ -13,7 +13,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 M=argon260-il-mongo; R=argon260-il-runner
 cleanup() { docker rm -fv argon260-il-runner argon260-il-mongo >/dev/null 2>&1; }
 trap cleanup EXIT
-docker run -d --name "$M" 'mongo:7.0.45@sha256:c53852c00c23ca9f23fc39690350ffa9a80e3642fe8f96879726d8da0abe80a7' mongod --replSet rs0 --bind_ip_all --wiredTigerCacheSizeGB 2 >/dev/null
+docker run -d --name "$M" 'mongo:7.0.48@sha256:41e8195b2791692695e1dc9bd21cd51d0a3af05fff8ace9304a5c1acf94f1ae1' mongod --replSet rs0 --bind_ip_all --wiredTigerCacheSizeGB 2 >/dev/null
 for _ in $(seq 1 120); do
   docker exec "$M" mongosh --quiet --eval 'try { rs.status() } catch (e) { rs.initiate({_id: "rs0", members: [{_id: 0, host: "localhost:27017"}]}) }; if (!db.hello().isWritablePrimary) quit(1)' >/dev/null 2>&1 && break
   sleep 1
@@ -28,7 +28,7 @@ done
 docker cp -q "$HERE/interleaved.py" "$R":/root/interleaved.py
 BA=/opt/a/lib/node_modules/argonctl/bin/argon-bin; BB=/opt/b/lib/node_modules/argonctl/bin/argon-bin
 {
-  echo "A = argonctl@$A, B = argonctl@$B, the executables the npm packages install; MongoDB 7.0.45 one-node replica set, WiredTiger cache 2 GiB"
+  echo "A = argonctl@$A, B = argonctl@$B, the executables the npm packages install; MongoDB 7.0.48 one-node replica set, WiredTiger cache 2 GiB"
   docker exec "$R" sha256sum "$BA" "$BB"
 } > "$OUT"
 status=0

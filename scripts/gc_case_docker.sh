@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Time `argon diff` before and after `argon gc` deleted the parent's entries.
 #   gc_case_docker.sh <argonctl version> <sizes, comma separated> <output file>
-# MongoDB 7.0.45 (one-node replica set, 2 GiB cache) and a container with Argon
+# MongoDB 7.0.48 (one-node replica set, 2 GiB cache) and a container with Argon
 # from npm, sharing one network namespace; no published ports; both removed at the end.
 set -uo pipefail
 S="$(cd "$(dirname "$0")" && pwd)"
@@ -10,7 +10,7 @@ cleanup() { docker rm -fv argongc-runner argongc-mongo >/dev/null 2>&1; }
 trap cleanup EXIT
 {
   echo "date (UTC): $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  docker run -d --name argongc-mongo 'mongo:7.0.45@sha256:c53852c00c23ca9f23fc39690350ffa9a80e3642fe8f96879726d8da0abe80a7' mongod --replSet rs0 --bind_ip_all --wiredTigerCacheSizeGB 2 >/dev/null
+  docker run -d --name argongc-mongo 'mongo:7.0.48@sha256:41e8195b2791692695e1dc9bd21cd51d0a3af05fff8ace9304a5c1acf94f1ae1' mongod --replSet rs0 --bind_ip_all --wiredTigerCacheSizeGB 2 >/dev/null
   for _ in $(seq 1 120); do
     docker exec argongc-mongo mongosh --quiet --eval 'try { rs.status() } catch (e) { rs.initiate({_id: "rs0", members: [{_id: 0, host: "localhost:27017"}]}) }; if (!db.hello().isWritablePrimary) quit(1)' >/dev/null 2>&1 && break
     sleep 1

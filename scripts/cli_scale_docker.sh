@@ -11,7 +11,7 @@ VERSION="${1:?argonctl version, for example 2.4.0}"
 RESULTS="${2:?new results directory}"
 shift 2
 SUITE="$(cd "$(dirname "$0")/.." && pwd)"
-MONGO_IMAGE='mongo:7.0.45@sha256:c53852c00c23ca9f23fc39690350ffa9a80e3642fe8f96879726d8da0abe80a7'
+MONGO_IMAGE='mongo:7.0.48@sha256:41e8195b2791692695e1dc9bd21cd51d0a3af05fff8ace9304a5c1acf94f1ae1'
 RUNNER_IMAGE='node:24-bookworm'
 PYMONGO_VERSION='4.20.0'
 CACHE_GB="${WIREDTIGER_CACHE_GB:-2}"

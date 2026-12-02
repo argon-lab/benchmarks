@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run live_source_walkthrough.py with a MongoDB Atlas cluster as the source.
-# Argon's own MongoDB (metadata and sandboxes) is a 7.0.45 one-member replica
+# Argon's own MongoDB (metadata and sandboxes) is a 7.0.48 one-member replica
 # set in a container; the runner installs argonctl from npm. Nothing is
 # published on the host. The Atlas connection string is read from a file and
 # never printed: the transcript masks the cluster's host and replica-set IDs,
@@ -26,7 +26,7 @@ cleanup() { docker rm -fv argon-atlaspost-runner argon-atlaspost-meta >/dev/null
 trap cleanup EXIT
 cleanup
 docker network create "$NET" >/dev/null
-IMAGE='mongo:7.0.45@sha256:c53852c00c23ca9f23fc39690350ffa9a80e3642fe8f96879726d8da0abe80a7'
+IMAGE='mongo:7.0.48@sha256:41e8195b2791692695e1dc9bd21cd51d0a3af05fff8ace9304a5c1acf94f1ae1'
 docker run -d --name argon-atlaspost-meta --network "$NET" "$IMAGE" mongod --replSet rs0 --bind_ip_all >/dev/null
 for _ in $(seq 1 120); do
   docker exec argon-atlaspost-meta mongosh --quiet --eval "try { rs.status() } catch (e) { rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'argon-atlaspost-meta:27017'}]}) }; if (!db.hello().isWritablePrimary) quit(1)" >/dev/null 2>&1 && break
