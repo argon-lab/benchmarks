@@ -9,7 +9,7 @@ VERSION="$1"; OUT="$2"; ORDERS="${3:-2000}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"
 NET=argon-wbpost-net
-cleanup() { docker rm -f argon-wbpost-runner argon-wbpost-source argon-wbpost-meta >/dev/null 2>&1; docker network rm argon-wbpost-net >/dev/null 2>&1; }
+cleanup() { docker rm -fv argon-wbpost-runner argon-wbpost-source argon-wbpost-meta >/dev/null 2>&1; docker network rm argon-wbpost-net >/dev/null 2>&1; }
 trap cleanup EXIT
 cleanup
 docker network create "$NET" >/dev/null
