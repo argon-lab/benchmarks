@@ -6,12 +6,12 @@ The current runner targets Argon **v2.1.2+** and its `/v2` Go module. `scripts/r
 
 ## Run locally
 
-Requires Go 1.26.11 or Go 1.27.4+, Python 3.12+, Git and MongoDB 7+ configured as a replica set. The examples and CI use Argon v2.13.3, Go 1.26.11 and MongoDB 7.0.48. Earlier Go 1.27 releases also need the `crypto/x509` security update. Use an isolated database deployment. The suite creates unique `argonbench_meta_*` and `argonbench_src_*` databases plus physical sandbox databases, and removes its databases after each scenario. It never uses the normal `argon_wal` metadata database. Abrupt process termination can leave these fixture databases behind.
+Requires Go 1.26.11 or Go 1.27.4+, Python 3.12+, Git and MongoDB 7+ configured as a replica set. The examples and CI use Argon v2.13.3, Go 1.26.12 and MongoDB 7.0.50. Earlier Go 1.27 releases also need the `crypto/x509` security update. Use an isolated database deployment. The suite creates unique `argonbench_meta_*` and `argonbench_src_*` databases plus physical sandbox databases, and removes its databases after each scenario. It never uses the normal `argon_wal` metadata database. Abrupt process termination can leave these fixture databases behind.
 
 ```sh
 export MONGODB_URI='mongodb://localhost:27017/?replicaSet=rs0'
 export GOCACHE=/tmp/argon-benchmark-go-cache
-export GOTOOLCHAIN=go1.26.11
+export GOTOOLCHAIN=go1.26.12
 python3 scripts/run.py --engine /absolute/path/to/argon --ref v2.13.3 -- \
   -sizes 1000,10000 -concurrency 1,4 -depths 1,4 \
   -metadata-samples 100 -workflow-samples 20 -read-samples 20
@@ -29,7 +29,7 @@ docker compose up --build --abort-on-container-exit --exit-code-from bench
 docker compose down -v
 ```
 
-The Compose configuration and the `scripts/*_docker.sh` recipes pin MongoDB 7.0.48 by image digest and configure replica set `rs0`. Reports recorded before 2026-12-02 ran MongoDB 7.0.45, as each states; rerunning their script now starts 7.0.48, so a rerun is a new measurement, not a repeat of the recorded one. Host-local and container measurements are separate environments and must not be compared as equivalent runs. CI exercises the container recipe; recorded local reports state their own MongoDB version and environment. Fixture writes finish before import and the runner explicitly acknowledges the engine's quiesced-source requirement.
+The Compose configuration and the `scripts/*_docker.sh` recipes pin MongoDB 7.0.50 by image digest and configure replica set `rs0`. Reports recorded before 2026-12-02 ran MongoDB 7.0.45 and the 2026-12-02 merge undo walkthrough ran 7.0.48, as each states; rerunning their script now starts 7.0.50, so a rerun is a new measurement, not a repeat of the recorded one. Host-local and container measurements are separate environments and must not be compared as equivalent runs. CI exercises the container recipe; recorded local reports state their own MongoDB version and environment. Fixture writes finish before import and the runner explicitly acknowledges the engine's quiesced-source requirement.
 
 ## Measurements and definitions
 
@@ -63,7 +63,7 @@ This runs 1k/50k/1m documents × 1/4/16 workers × 1/4/16 ancestry depth, with 1
 
 ## Pull-request CI
 
-The PR and main-branch workflow checks out companion engine release `v2.13.3` beside the suite, resolves its exact commit, builds the Go 1.26.11 Docker recipe, and starts the Compose MongoDB replica set. It runs the runner's Go unit tests followed by one 100-document / one-worker / one-level smoke cell, with two workflow samples and six required captured divergence updates. `--ref` is the resolved commit; CI verifies the engine/suite refs and actual Go version in the generated provenance. The job attempts to retain raw samples, reports, source archives and logs for 14 days. Optional artifact uploads can fail when account storage is full; test and provenance failures still fail CI. Published measurement bundles remain in this repository.
+The PR and main-branch workflow checks out companion engine release `v2.13.3` beside the suite, resolves its exact commit, builds the Go 1.26.12 Docker recipe, and starts the Compose MongoDB replica set. It runs the runner's Go unit tests followed by one 100-document / one-worker / one-level smoke cell, with two workflow samples and six required captured divergence updates. `--ref` is the resolved commit; CI verifies the engine/suite refs and actual Go version in the generated provenance. The job attempts to retain raw samples, reports, source archives and logs for 14 days. Optional artifact uploads can fail when account storage is full; test and provenance failures still fail CI. Published measurement bundles remain in this repository.
 
 This job checks correctness and reproducibility of the container workflow. Its tiny sample counts and shared CI runner are unsuitable for performance SLAs or comparisons with the recorded local matrix. The historical reports and their measured suite refs remain unchanged.
 
