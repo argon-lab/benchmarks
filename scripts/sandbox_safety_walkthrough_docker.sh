@@ -5,7 +5,7 @@
 #
 #   scripts/sandbox_safety_walkthrough_docker.sh <argonctl version> <new output directory>
 #
-# MongoDB 7.0.48 runs as a one-member replica set with access control
+# MongoDB 7.0.50 runs as a one-member replica set with access control
 # (--auth --keyFile). The CLI runs in a node container installed from npm.
 # Both share one network namespace; nothing is published on the host. Every
 # password in the transcript is replaced by •••; the sandbox password is
@@ -16,7 +16,7 @@ OUT="${2:?new output directory}"
 [ ! -e "$OUT" ] || { echo "output directory already exists: $OUT" >&2; exit 1; }
 mkdir -p "$OUT"
 OUT="$(cd "$OUT" && pwd)"
-MONGO_IMAGE='mongo:7.0.48@sha256:41e8195b2791692695e1dc9bd21cd51d0a3af05fff8ace9304a5c1acf94f1ae1'
+MONGO_IMAGE='mongo:7.0.50@sha256:2e7d41a1f44c2298ee549ab9be485f1e09fc80864b39d55b2a738d7bd8651208'
 DB=argonsafety-mongo
 CLI=argonsafety-cli
 ENGINE_PASSWORD="$(openssl rand -hex 16)"

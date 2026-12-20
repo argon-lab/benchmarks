@@ -4,7 +4,7 @@
 #
 #   scripts/merge_undo_walkthrough_docker.sh <argonctl version> <new output directory>
 #
-# MongoDB 7.0.48 runs as a one-member replica set without access control. The
+# MongoDB 7.0.50 runs as a one-member replica set without access control. The
 # CLI runs in a node container installed from npm. Both share one network
 # namespace; nothing is published on the host. main is checked out and
 # captured the whole time, as it is when an application writes to it.
@@ -14,7 +14,7 @@ OUT="${2:?new output directory}"
 [ ! -e "$OUT" ] || { echo "output directory already exists: $OUT" >&2; exit 1; }
 mkdir -p "$OUT"
 OUT="$(cd "$OUT" && pwd)"
-MONGO_IMAGE='mongo:7.0.48@sha256:41e8195b2791692695e1dc9bd21cd51d0a3af05fff8ace9304a5c1acf94f1ae1'
+MONGO_IMAGE='mongo:7.0.50@sha256:2e7d41a1f44c2298ee549ab9be485f1e09fc80864b39d55b2a738d7bd8651208'
 DB=argonundo-mongo
 CLI=argonundo-cli
 ENGINE='mongodb://localhost:27017/?replicaSet=rs0'
