@@ -1,9 +1,9 @@
 module github.com/argon-lab/benchmarks
 
-go 1.26.11
+go 1.26.12
 
 require (
-	github.com/argon-lab/argon/v2 v2.13.3
+	github.com/argon-lab/argon/v2 v2.14.0
 	go.mongodb.org/mongo-driver v1.17.7
 )
 
